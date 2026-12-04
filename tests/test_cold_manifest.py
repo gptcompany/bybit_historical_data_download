@@ -22,7 +22,9 @@ def test_real_inventory_pins_the_dell_cold_contract():
     assert config['dns'] == ['1.1.1.1', '9.9.9.9']
     assert config['cold_root'] == '/data/cold/12TB/bybit_data_downloader/data'
     units = render_units(config, '/opt/bybit-cold/' + '1' * 40)
-    assert 'OnCalendar=*-*-* 03:15:00 UTC' in units['bybit-cold.timer']
+    # The run hour is derived from the Dell power trace (specs/cold-run-hour), never chosen by hand.
+    derived = json.loads((ROOT / 'specs/cold-run-hour/evidence/result.json').read_text())['start_utc']
+    assert f'OnCalendar=*-*-* {derived}:00 UTC' in units['bybit-cold.timer']
     assert 'OnCalendar=*-*-* 02:45:00 UTC' in units['bybit-cold-drift.timer']
     command = docker_command(config, date(2026, 6, 29), date(2026, 11, 9), dry_run=True)
     assert command[4:8] == ['--dns', '1.1.1.1', '--dns', '9.9.9.9']

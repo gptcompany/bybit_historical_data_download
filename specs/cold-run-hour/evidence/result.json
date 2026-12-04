@@ -1,0 +1,17 @@
+{
+  "start_utc": "23:10",
+  "window_minutes": 150,
+  "run_p95_minutes": 144.6,
+  "runs": 10,
+  "latest_publication_minutes_after_midnight": 75.0,
+  "publications": 56,
+  "since": "2026-11-17T00:00:00+00:00",
+  "samples": 24364,
+  "window_median_maxtemp_c": 67.0,
+  "window_share_ge_95c": 0.0853,
+  "rank_of_0315": 143,
+  "score_0315": [
+    85.5983,
+    0.373
+  ]
+}
