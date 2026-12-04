@@ -70,7 +70,8 @@ def render_units(config, release):
     docker = (f"RequiresMountsFor={config['cold_root']}\nAfter=docker.service network-online.target\n"
               "Requires=docker.service\nWants=network-online.target\n")
     units = {}
-    for name, action, hour in (("bybit-cold", "run", "03:15"), ("bybit-cold-drift", "drift", "02:45")):
+    # Run hour = specs/cold-run-hour/evidence/result.json (coolest Dell window after Bybit publication).
+    for name, action, hour in (("bybit-cold", "run", "23:10"), ("bybit-cold-drift", "drift", "02:45")):
         container = action == "run"
         units[name + ".service"] = (
             f"[Unit]\nDescription=Bybit cold {action}\n{docker if container else ''}\n[Service]\nType=oneshot\n"
