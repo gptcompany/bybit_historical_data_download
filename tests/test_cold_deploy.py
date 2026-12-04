@@ -2,6 +2,7 @@
 from configparser import ConfigParser
 from copy import deepcopy
 from datetime import date
+import json
 from pathlib import Path
 
 import pytest
@@ -35,7 +36,10 @@ def test_scheduler_render_is_explicit_and_has_no_legacy_authority():
     assert ' -I -c ' in service['Service']['ExecStart']
     assert 'show' in service['Service']['ExecStart']
     assert RELEASE.name + ':scripts/cold_deploy.py' in service['Service']['ExecStart']
-    assert unit(rendered['bybit-cold.timer'])['Timer']['OnCalendar'] == '*-*-* 03:15:00 UTC'
+    # The run hour is derived from the Dell power trace (specs/cold-run-hour), never chosen by hand.
+    evidence = Path(__file__).resolve().parents[1] / 'specs/cold-run-hour/evidence/result.json'
+    derived = json.loads(evidence.read_text())['start_utc']
+    assert unit(rendered['bybit-cold.timer'])['Timer']['OnCalendar'] == f'*-*-* {derived}:00 UTC'
     assert unit(rendered['bybit-cold.timer'])['Timer']['Persistent'] == 'true'
     drift = unit(rendered['bybit-cold-drift.timer'])
     assert drift['Timer']['OnCalendar'] == '*-*-* 02:45:00 UTC'

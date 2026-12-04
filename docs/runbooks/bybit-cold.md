@@ -83,7 +83,7 @@ un'istanza in `/etc/systemd/system`. Il preflight del backfill esige inoltre che
 la propria invocazione sia fra le istanze controllate.
 Il mount deve esistere sul Dell e contenere i dati cold attesi.
 
-Il timer dati è `bybit-cold.timer`, 03:15 UTC, fino a ieri UTC; quello indipendente di
+Il timer dati è `bybit-cold.timer`, 23:10 UTC (ricavata in `specs/cold-run-hour`), fino a ieri UTC; quello indipendente di
 controllo è `bybit-cold-drift.timer`, 02:45 UTC. B5 abilita/avvia solo dopo la
 verifica. Ogni run dati ripete il gate drift prima di Docker. Una divergenza
 produce finding F-649 e exit nonzero; B5 tratta il journal come finding operativo,

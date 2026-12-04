@@ -236,7 +236,7 @@ def test_any_hidden_tracked_edit_cannot_influence_deployment(release, tmp_path, 
     git(release, 'update-index', flag, filename)
     target = release / filename
     original = target.read_text()
-    target.write_text(original.replace('03:15', '04:15') if filename.endswith('.py') else 'unapproved')
+    target.write_text(original.replace('02:45', '04:15') if filename.endswith('.py') else 'unapproved')
     assert target.read_text() != original
     assert git(release, 'status', '--porcelain', '--untracked-files=no') == ''
     # The approved snapshot ignores hidden edits; it must still render approved bytes.
