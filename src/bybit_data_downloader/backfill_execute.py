@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 import zlib
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, DecimalException
 from itertools import islice
 from pathlib import Path
@@ -358,13 +358,13 @@ def write_run_log(stats, root):
         raise OSError("Log emission failed")
 
 
-def download_file(client, job, target, *, orderbook_tail_max_ms=ORDERBOOK_TAIL_MAX_MS, pending_day=None):
+def download_file(client, job, target, *, orderbook_tail_max_ms=ORDERBOOK_TAIL_MAX_MS):
     with tempfile.NamedTemporaryFile(dir=target.parent, suffix=".part", delete=False) as stream:
         staging = Path(stream.name)
         try:
             if job["source"] == "archive":
                 with client.stream("GET", job["url"], headers={"Accept-Encoding": "identity"}) as response:
-                    if response.status_code == 404 and job["day"] == pending_day: return None, 0
+                    if response.status_code == 404 and job["day"] == str(datetime.now(timezone.utc).date() - timedelta(days=1)): return None, 0
                     response.raise_for_status()
                     for chunk in response.iter_bytes(): stream.write(chunk)
             else: stream.write(json.dumps(api_rows(client, job)).encode())
@@ -381,7 +381,7 @@ def download_file(client, job, target, *, orderbook_tail_max_ms=ORDERBOOK_TAIL_M
 
 
 def execute(jobs, root, client, *, retry=RetryPolicy(), planning_retries=0, planning_emission=None,
-            orderbook_tail_max_ms=ORDERBOOK_TAIL_MAX_MS, pending_day=None):
+            orderbook_tail_max_ms=ORDERBOOK_TAIL_MAX_MS):
     stats = run_stats(jobs)
     stats.update(phase="execution", retries=planning_retries, **(planning_emission or {}))
     job = {}
@@ -419,7 +419,7 @@ def execute(jobs, root, client, *, retry=RetryPolicy(), planning_retries=0, plan
                                                         else type(error).__name__))
                 if count is None:
                     count, discarded = retry.run(
-                        lambda: download_file(client, job, target, orderbook_tail_max_ms=orderbook_tail_max_ms, pending_day=pending_day),
+                        lambda: download_file(client, job, target, orderbook_tail_max_ms=orderbook_tail_max_ms),
                         job["path"], on_retry=lambda _: stats.update(retries=stats["retries"] + 1),
                         emission_state=stats)
                     if count is None:  # Not published yet: no file, no manifest, so the day stays due.
