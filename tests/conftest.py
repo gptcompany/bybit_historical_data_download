@@ -14,7 +14,7 @@ def systemd_invocation(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def open_series(tmp_path_factory, monkeypatch):
-    """Older tests use arbitrary days: give them series open since 2000 with no absences."""
+    """Older tests use arbitrary days: give them series open since 2000."""
     path = write_declaration(tmp_path_factory.mktemp("series") / "series.json")
     monkeypatch.setattr(backfill_series, "SERIES_FILE", path)
     return path

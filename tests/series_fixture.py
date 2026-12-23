@@ -11,21 +11,7 @@ SERIES += [
 ]
 
 
-def absence(symbol, kind, day, **changes):
-    return (
-        dict(
-            symbol=symbol,
-            type=kind,
-            interval=None,
-            day=str(day),
-            source_response="HTTP 404 on HEAD",
-            checked_at="2099-01-01T00:00:00Z",
-        )
-        | changes
-    )
-
-
-def declaration(starts=None, absences=()):
+def declaration(starts=None):
     """Every BTC/ETH series from 2000-01-01 unless `starts` says otherwise."""
     series = [
         dict(
@@ -36,9 +22,9 @@ def declaration(starts=None, absences=()):
         )
         for symbol, kind, interval in SERIES
     ]
-    return dict(series=series, absences=list(absences))
+    return dict(series=series)
 
 
-def write_declaration(path, starts=None, absences=()):
-    path.write_text(json.dumps(declaration(starts, absences)))
+def write_declaration(path, starts=None):
+    path.write_text(json.dumps(declaration(starts)))
     return path
