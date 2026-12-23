@@ -187,7 +187,8 @@ presenti nel cold restano dove sono, ma non vengono più riverificati.
 Un 404 dell'archivio per ieri UTC (HEAD o GET) è un file non ancora pubblicato:
 esito `success`, voce in `pending`, nulla scritto; dal giorno dopo fa fallire il
 run. Il riepilogo riporta, se non vuoti, `pending`, `absences_applied` e
-`before_start_skipped` (un intervallo tutto prima dell'inizio dà 0 file).
+`before_start_skipped` (giorni-serie esclusi perché precedenti all'inizio; un
+intervallo tutto prima dell'inizio dà 0 file).
 
 ## Annullamento
 
