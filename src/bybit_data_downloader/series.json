@@ -16,5 +16,6 @@
     {"symbol": "ETHUSDT", "type": "funding", "interval": null, "start": "2026-11-10"},
     {"symbol": "ETHUSDT", "type": "openinterest", "interval": null, "start": "2026-11-10"},
     {"symbol": "ETHUSDT", "type": "longshortratio", "interval": null, "start": "2026-11-10"}
-  ]
+  ],
+  "absences": []
 }

@@ -11,7 +11,7 @@ import httpx
 from jsonschema import Draft202012Validator, ValidationError
 
 from .backfill_retry import RetryPolicy
-from .backfill_series import load_starts
+from .backfill_series import excluded, load_declaration, series_day
 from scripts.cold_deploy import emit
 from .backfill_execute import (DAY, ORDERBOOK_TAIL_MAX_MS, BackfillDataError, execute, manifest_schema,
                                record_failure, run_stats, write_run_log)
@@ -77,12 +77,12 @@ def complete_days(root, symbol, kind, interval):
     return days
 
 
-def first_incomplete(root, end, series, starts=None):
-    """Earliest day to fetch: per series, from its declared start, the first one not complete."""
-    starts = starts or load_starts(series)
+def first_incomplete(root, end, series, declared=None):
+    """Earliest day to fetch: per series, from its declared start, the first one neither complete nor absent."""
+    starts, absent = declared or load_declaration(series)
     start = end
     for key in series:
-        done = complete_days(Path(root), *key)
+        done = complete_days(Path(root), *key) | {day for item, day in absent if item == key}
         day = starts[key]
         while day < start and day in done:
             day += timedelta(days=1)
@@ -90,17 +90,20 @@ def first_incomplete(root, end, series, starts=None):
     return start
 
 
-def plan(start, end, symbols, types, intervals, client, *, active_job=None, retry=RetryPolicy(), on_retry=None, emission_state=None, starts=None):
+def plan(start, end, symbols, types, intervals, client, *, active_job=None, retry=RetryPolicy(), on_retry=None, emission_state=None,
+         declared=None, pending=None):
     """Return one deterministic output per UTC day/series, with archive HEAD sizes."""
     if start > end or end >= datetime.now(timezone.utc).date():
         raise BackfillDataError("Require an ordered range of closed UTC days")
     series = selection(symbols, types, intervals)
-    starts = starts or load_starts(series)
+    starts, absent = declared or load_declaration(series)
+    yesterday = datetime.now(timezone.utc).date() - timedelta(days=1)
     jobs = []
     day = start
     while day <= end:
         for symbol, kind, interval in series:
-            if day < starts[symbol, kind, interval]:
+            key = symbol, kind, interval
+            if day < starts[key] or (key, day) in absent:
                 continue
             job = job_for(day, symbol, kind, interval)
             if job["source"] == "archive":
@@ -110,7 +113,14 @@ def plan(start, end, symbols, types, intervals, client, *, active_job=None, retr
                     response = client.head(job["url"])
                     response.raise_for_status()
                     return response
-                response = retry.run(head, job["path"], on_retry=on_retry, emission_state=emission_state)
+                try:
+                    response = retry.run(head, job["path"], on_retry=on_retry, emission_state=emission_state)
+                except httpx.HTTPStatusError as error:
+                    if pending is None or day != yesterday or error.response.status_code != 404:
+                        raise
+                    # Not published yet: nothing is written, so the next run finds the day still due.
+                    pending.append(series_day(key, day))
+                    continue
                 try:
                     size = int(response.headers.get("Content-Length", "0"))
                 except ValueError:
@@ -148,29 +158,40 @@ def main(argv=None):
         active_job = {}
         planning = run_stats([])
         planning.update(phase="planning", end_date=args.end_date.isoformat())
+        pending, left_out = [], {}
+
+        def reported():
+            return {k: v for k, v in (left_out | {"pending": pending}).items() if v}
+
         try:
             series = selection(args.symbols.split(","), args.types.split(","), args.intervals.split(","))
-            starts = load_starts(series)
+            declared = load_declaration(series)
             if args.from_last_complete:
-                args.start_date = first_incomplete(args.data_root, args.end_date, series, starts)
+                args.start_date = first_incomplete(args.data_root, args.end_date, series, declared)
             planning["start_date"] = args.start_date.isoformat()
+            # A resumed run also steps over absences older than its start: report those too.
+            left_out = excluded(declared, series, args.start_date, args.end_date,
+                                date.min if args.from_last_complete else args.start_date)
             jobs = plan(args.start_date, args.end_date, args.symbols.split(","),
                         args.types.split(","), args.intervals.split(","), client, active_job=active_job, retry=retry,
-                        on_retry=lambda _: planning.update(retries=planning["retries"] + 1), emission_state=planning, starts=starts)
+                        on_retry=lambda _: planning.update(retries=planning["retries"] + 1), emission_state=planning,
+                        declared=declared, pending=pending)
         except Exception as error:
             record_failure(planning, error, active_job)
+            planning.update(reported())
             write_run_log(planning, None if args.dry_run else args.data_root)
             raise
         if not args.dry_run:
             execute(jobs, args.data_root, client, retry=retry, planning_retries=planning["retries"],
                     orderbook_tail_max_ms=args.orderbook_tail_max_ms,
-                    planning_emission={k: planning[k] for k in ("log_error", "events_not_written") if k in planning})
+                    planning_emission={k: planning[k] for k in ("log_error", "events_not_written") if k in planning}
+                    | reported())
             return
     result = {"days": (args.end_date - args.start_date).days + 1,
                       "files": len(jobs), "archive_bytes": sum(j["expected_bytes"] or 0 for j in jobs),
                       "api_files_unknown_bytes": sum(j["source"] == "api" for j in jobs),
                       "data_root": args.data_root, "jobs": jobs, "retries": planning["retries"],
-                      "events_not_written": planning["events_not_written"], "outcome": "success"}
+                      "events_not_written": planning["events_not_written"], "outcome": "success", **reported()}
     if planning.get("log_error"):
         result.update(outcome="failure", log_error=planning["log_error"])
     emit(result, result, stream=sys.stdout)

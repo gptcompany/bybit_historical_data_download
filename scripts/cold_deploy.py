@@ -249,7 +249,21 @@ class Quarantine(ClosedRecord):
     error: str
 
 
-class RunSummary(ClosedRecord):
+class SeriesDay(ClosedRecord):
+    symbol: Annotated[str, Field(pattern='^[A-Z0-9]+USDT$')]
+    type: Literal['trade', 'orderbook', 'klines', 'funding', 'openinterest', 'longshortratio']
+    interval: Literal['1m', '5m', '15m'] | None
+    day: date
+
+
+class LeftOut(ClosedRecord):
+    """What a run did not fetch: declared absences, days before a start, files not yet published."""
+    absences_applied: list[SeriesDay] = []
+    before_start_skipped: Count = 0
+    pending: list[SeriesDay] = []
+
+
+class RunSummary(LeftOut):
     outcome: Literal['success', 'failure']
     downloaded: Count
     skipped: Count
@@ -296,7 +310,7 @@ class PlanJob(ClosedRecord):
     path: str
 
 
-class PlanSummary(ClosedRecord):
+class PlanSummary(LeftOut):
     outcome: Literal['success', 'failure'] = 'success'
     log_error: str | None = None
     retries: Count = 0

@@ -157,16 +157,17 @@ skipped e record riverificati. Il primo run del timer deve coprire ieri UTC.
 
 Il run del timer fissa solo la fine (ieri UTC) e passa `--from-last-complete`:
 per ogni serie (simbolo, tipo, intervallo) il figlio legge i manifest nel cold e
-prende il primo giorno mancante dopo il primo giorno completo; l'inizio comune è
-il minimo tra le serie. Conta come completo solo un manifest chiuso, conforme allo
+prende, dall'inizio dichiarato, il primo giorno né completo né assente; l'inizio
+comune è il minimo tra le serie. Conta come completo solo un manifest chiuso, conforme allo
 schema di esecuzione, nel percorso atteso e con il file presente; assenti, in
-quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte da
-ieri. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
+quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte
+dall'inizio dichiarato. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
 flock occupato) viene recuperato al run successivo, i giorni già validati
 risultano skipped dopo la riverifica di SHA256 e record. Il journal riporta i
-giorni coperti in `days`. Un buco non dichiarato fa fallire ogni run.
+giorni coperti in `days`. Un buco non dichiarato fa fallire ogni run, salvo il
+file di ieri ancora in attesa (sotto).
 
-## Inizio delle serie
+## Inizio delle serie, assenze e file in attesa
 
 Sorgente unica: `src/bybit_data_downloader/series.json`, dentro l'immagine; ogni
 modifica richiede PR, rebuild e nuovo digest. Schema chiuso in
@@ -180,8 +181,26 @@ timer riparte da lì anche senza manifest. Il 10/11/2026 viene dalla decisione
 del capo del 23/12/2026: l'arretrato fino al 09/11 non si scarica. I file già
 presenti nel cold restano dove sono, ma non vengono più riverificati.
 
-Ogni 404 da un giorno dichiarato in poi fa fallire il run, compreso quello di
-ieri se il file non è ancora pubblicato.
+`absences` elenca i giorni chiusi che la fonte non pubblica. Si aggiunge una
+voce solo con la prova a monte, tutta obbligatoria:
+
+```json
+{"symbol": "BTCUSDT", "type": "orderbook", "interval": null, "day": "AAAA-MM-GG",
+ "reason": "perché manca", "url": "https://...", "status_code": 404,
+ "read_at": "AAAA-MM-GGTHH:MM:SSZ"}
+```
+
+`read_at` è in UTC, in un giorno successivo a `day`. Nessun componente scrive
+nel file.
+
+Un 404 sull'archivio (trade, orderbook) del giorno di ieri UTC è un file non
+ancora pubblicato: il run prosegue con esito `success`, lo elenca in `pending`
+e non scrive nulla, quindi il run successivo lo ripianifica. Dal giorno dopo lo
+stesso 404 fa fallire il run, come ogni altro 404 non dichiarato.
+
+Il riepilogo (journal, JSONL, dry-run) riporta, solo se non vuoti, `pending`,
+`absences_applied` e `before_start_skipped` (giorni-serie esclusi perché
+precedenti all'inizio). Un intervallo tutto prima dell'inizio riesce con 0 file.
 
 ## Annullamento
 
