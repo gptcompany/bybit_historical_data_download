@@ -185,7 +185,7 @@ def main(argv=None):
             execute(jobs, args.data_root, client, retry=retry, planning_retries=planning["retries"],
                     orderbook_tail_max_ms=args.orderbook_tail_max_ms,
                     planning_emission={k: planning[k] for k in ("log_error", "events_not_written") if k in planning}
-                    | reported())
+                    | reported(), pending_day=str(datetime.now(timezone.utc).date() - timedelta(days=1)))
             return
     result = {"days": (args.end_date - args.start_date).days + 1,
                       "files": len(jobs), "archive_bytes": sum(j["expected_bytes"] or 0 for j in jobs),

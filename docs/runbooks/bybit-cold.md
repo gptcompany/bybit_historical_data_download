@@ -164,10 +164,9 @@ quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte
 dall'inizio dichiarato. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
 flock occupato) viene recuperato al run successivo, i giorni già validati
 risultano skipped dopo la riverifica di SHA256 e record. Il journal riporta i
-giorni coperti in `days`. Un buco non dichiarato fa fallire ogni run, salvo il
-file di ieri ancora in attesa (sotto).
+giorni coperti in `days`. Un buco non dichiarato fa fallire il run (salvo `pending`).
 
-## Inizio delle serie, assenze e file in attesa
+## Inizio delle serie
 
 Sorgente unica: `src/bybit_data_downloader/series.json`, dentro l'immagine; ogni
 modifica richiede PR, rebuild e nuovo digest. Schema chiuso in
@@ -181,26 +180,14 @@ timer riparte da lì anche senza manifest. Il 10/11/2026 viene dalla decisione
 del capo del 23/12/2026: l'arretrato fino al 09/11 non si scarica. I file già
 presenti nel cold restano dove sono, ma non vengono più riverificati.
 
-`absences` elenca i giorni chiusi che la fonte non pubblica. Si aggiunge una
-voce solo con la prova a monte, tutta obbligatoria:
+`absences` elenca i giorni chiusi che la fonte non pubblica: ogni voce richiede
+`symbol`, `type`, `interval`, `day` e la prova a monte (`reason`, `url`,
+`status_code`, `read_at` UTC di un giorno successivo). Nessun componente vi scrive.
 
-```json
-{"symbol": "BTCUSDT", "type": "orderbook", "interval": null, "day": "AAAA-MM-GG",
- "reason": "perché manca", "url": "https://...", "status_code": 404,
- "read_at": "AAAA-MM-GGTHH:MM:SSZ"}
-```
-
-`read_at` è in UTC, in un giorno successivo a `day`. Nessun componente scrive
-nel file.
-
-Un 404 sull'archivio (trade, orderbook) del giorno di ieri UTC è un file non
-ancora pubblicato: il run prosegue con esito `success`, lo elenca in `pending`
-e non scrive nulla, quindi il run successivo lo ripianifica. Dal giorno dopo lo
-stesso 404 fa fallire il run, come ogni altro 404 non dichiarato.
-
-Il riepilogo (journal, JSONL, dry-run) riporta, solo se non vuoti, `pending`,
-`absences_applied` e `before_start_skipped` (giorni-serie esclusi perché
-precedenti all'inizio). Un intervallo tutto prima dell'inizio riesce con 0 file.
+Un 404 dell'archivio per ieri UTC (HEAD o GET) è un file non ancora pubblicato:
+esito `success`, voce in `pending`, nulla scritto; dal giorno dopo fa fallire il
+run. Il riepilogo riporta, se non vuoti, `pending`, `absences_applied` e
+`before_start_skipped` (un intervallo tutto prima dell'inizio dà 0 file).
 
 ## Annullamento
 
