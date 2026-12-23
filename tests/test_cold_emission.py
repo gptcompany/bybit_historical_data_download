@@ -18,7 +18,7 @@ from test_cold_summary_contract import retry_child
 
 MODULES = ["scripts/cold_deploy.py"] + [
     "src/bybit_data_downloader/" + name + ".py"
-    for name in ("backfill", "backfill_execute", "backfill_retry")]
+    for name in ("backfill", "backfill_execute", "backfill_retry", "backfill_series")]
 # Data, manifest, lock and unit I/O are outside the logging contract.
 DATA_IO = {
     "_install": {"stream.write(text)", "stream.flush()", "os.fsync(stream.fileno())"},

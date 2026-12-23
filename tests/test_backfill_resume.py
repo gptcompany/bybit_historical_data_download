@@ -8,6 +8,7 @@ import pytest
 
 from bybit_data_downloader import backfill
 from bybit_data_downloader.backfill import first_incomplete, job_for
+from series_fixture import write_declaration
 
 END = datetime.now(timezone.utc).date() - timedelta(days=1)
 TRADE = [("BTCUSDT", "trade", None)]
@@ -21,7 +22,9 @@ def trade_day(day):
 
 
 @pytest.fixture
-def cold(tmp_path, monkeypatch, capsys):
+def cold(tmp_path, monkeypatch, capsys, open_series):
+    write_declaration(open_series, {("BTCUSDT", "trade", None): END - timedelta(days=3),
+                                    ("ETHUSDT", "trade", None): END})
     bodies = {job_for(END - timedelta(days=n), "BTCUSDT", "trade", None)["url"]: trade_day(END - timedelta(days=n))
               for n in range(6)}
     transport = httpx.MockTransport(lambda request: httpx.Response(
@@ -76,13 +79,15 @@ def test_hole_in_the_middle_is_detected_and_recovered(cold, hole):
     assert first_incomplete(root, END, TRADE) == END
 
 
-def test_series_without_complete_days_is_limited_to_end(tmp_path):
-    assert first_incomplete(tmp_path / "empty", END, TRADE + [("ETHUSDT", "klines", "1m")]) == END
+def test_series_without_complete_days_starts_at_its_declared_start(tmp_path, open_series):
+    start = END - timedelta(days=3)
+    write_declaration(open_series, {TRADE[0]: start, ("ETHUSDT", "klines", "1m"): END})
+    assert first_incomplete(tmp_path / "empty", END, TRADE + [("ETHUSDT", "klines", "1m")]) == start
 
 
 def test_earliest_series_gap_sets_the_shared_start(cold):
     root, _ = cold
-    # ETHUSDT has no manifests (limited to END); BTCUSDT resumes after D-3.
+    # ETHUSDT has no manifests (declared from END); BTCUSDT resumes after D-3.
     assert first_incomplete(root, END, TRADE + [("ETHUSDT", "trade", None)]) == END - timedelta(days=1)
 
 

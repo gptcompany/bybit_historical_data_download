@@ -123,7 +123,8 @@ Questa modifica interessa `src/`: richiede il rebuild dell'immagine. Build e agg
 In caso di errore, il record nel journal e `logs/backfill.jsonl` riportano la classe (`error`), il messaggio diagnostico (`error_message`), la serie (`error_type`), il giorno UTC (`error_day`), il simbolo (`error_symbol`) e il percorso relativo (`error_target`). I campi della serie sono nulli per gli errori senza un file associato. Se il log su disco non è scrivibile, il journal riporta anche `log_error`.
 
 
-Primo piano: 133 giorni, 1064 file. Secondo: 134 giorni, 1072 file.
+Primo piano: 133 giorni, secondo: 134 giorni. Con l'inizio delle serie al 10/11
+(sotto) questi intervalli storici non pianificano più alcun file.
 HEAD soltanto per gli archivi trade/ob200: dimensioni attese reali, errore se
 mancanti. Le API riportano dimensioni ignote separatamente. Nessun GET,
 creazione di directory o file in dry-run; il gate drift resta obbligatorio.
@@ -163,8 +164,24 @@ quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte d
 ieri. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
 flock occupato) viene recuperato al run successivo, i giorni già validati
 risultano skipped dopo la riverifica di SHA256 e record. Il journal riporta i
-giorni coperti in `days`. Un buco non recuperabile a monte fa fallire ogni run
-finché B5 non lo tratta come finding.
+giorni coperti in `days`. Un buco non dichiarato fa fallire ogni run.
+
+## Inizio delle serie
+
+Sorgente unica: `src/bybit_data_downloader/series.json`, dentro l'immagine; ogni
+modifica richiede PR, rebuild e nuovo digest. Schema chiuso in
+`backfill_series.py`: file illeggibile o non conforme, chiavi doppie o serie
+richiesta non dichiarata fermano il run prima della rete (`Invalid series
+declaration`).
+
+`series` dichiara il primo giorno di ogni serie (simbolo, tipo, intervallo): i
+giorni precedenti non si pianificano, né dal timer né con `--start-date`, e il
+timer riparte da lì anche senza manifest. Il 10/11/2026 viene dalla decisione
+del capo del 23/12/2026: l'arretrato fino al 09/11 non si scarica. I file già
+presenti nel cold restano dove sono, ma non vengono più riverificati.
+
+Ogni 404 da un giorno dichiarato in poi fa fallire il run, compreso quello di
+ieri se il file non è ancora pubblicato.
 
 ## Annullamento
 
