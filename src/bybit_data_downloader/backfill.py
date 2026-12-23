@@ -11,6 +11,7 @@ import httpx
 from jsonschema import Draft202012Validator, ValidationError
 
 from .backfill_retry import RetryPolicy
+from .backfill_series import load_starts
 from scripts.cold_deploy import emit
 from .backfill_execute import (DAY, ORDERBOOK_TAIL_MAX_MS, BackfillDataError, execute, manifest_schema,
                                record_failure, run_stats, write_run_log)
@@ -76,27 +77,31 @@ def complete_days(root, symbol, kind, interval):
     return days
 
 
-def first_incomplete(root, end, series):
-    """Earliest day to fetch: per series, the first gap after its first complete day, else `end`."""
+def first_incomplete(root, end, series, starts=None):
+    """Earliest day to fetch: per series, from its declared start, the first one not complete."""
+    starts = starts or load_starts(series)
     start = end
-    for symbol, kind, interval in series:
-        days = complete_days(Path(root), symbol, kind, interval)
-        day = min(days, default=end)
-        while day < start and day in days:
+    for key in series:
+        done = complete_days(Path(root), *key)
+        day = starts[key]
+        while day < start and day in done:
             day += timedelta(days=1)
         start = min(start, day)
     return start
 
 
-def plan(start, end, symbols, types, intervals, client, *, active_job=None, retry=RetryPolicy(), on_retry=None, emission_state=None):
+def plan(start, end, symbols, types, intervals, client, *, active_job=None, retry=RetryPolicy(), on_retry=None, emission_state=None, starts=None):
     """Return one deterministic output per UTC day/series, with archive HEAD sizes."""
     if start > end or end >= datetime.now(timezone.utc).date():
         raise BackfillDataError("Require an ordered range of closed UTC days")
     series = selection(symbols, types, intervals)
+    starts = starts or load_starts(series)
     jobs = []
     day = start
     while day <= end:
         for symbol, kind, interval in series:
+            if day < starts[symbol, kind, interval]:
+                continue
             job = job_for(day, symbol, kind, interval)
             if job["source"] == "archive":
                 if active_job is not None:
@@ -144,13 +149,14 @@ def main(argv=None):
         planning = run_stats([])
         planning.update(phase="planning", end_date=args.end_date.isoformat())
         try:
+            series = selection(args.symbols.split(","), args.types.split(","), args.intervals.split(","))
+            starts = load_starts(series)
             if args.from_last_complete:
-                args.start_date = first_incomplete(args.data_root, args.end_date, selection(
-                    args.symbols.split(","), args.types.split(","), args.intervals.split(",")))
+                args.start_date = first_incomplete(args.data_root, args.end_date, series, starts)
             planning["start_date"] = args.start_date.isoformat()
             jobs = plan(args.start_date, args.end_date, args.symbols.split(","),
                         args.types.split(","), args.intervals.split(","), client, active_job=active_job, retry=retry,
-                        on_retry=lambda _: planning.update(retries=planning["retries"] + 1), emission_state=planning)
+                        on_retry=lambda _: planning.update(retries=planning["retries"] + 1), emission_state=planning, starts=starts)
         except Exception as error:
             record_failure(planning, error, active_job)
             write_run_log(planning, None if args.dry_run else args.data_root)

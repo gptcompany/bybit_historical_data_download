@@ -1,0 +1,20 @@
+{
+  "series": [
+    {"symbol": "BTCUSDT", "type": "trade", "interval": null, "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "orderbook", "interval": null, "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "klines", "interval": "1m", "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "klines", "interval": "5m", "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "klines", "interval": "15m", "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "funding", "interval": null, "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "openinterest", "interval": null, "start": "2026-11-10"},
+    {"symbol": "BTCUSDT", "type": "longshortratio", "interval": null, "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "trade", "interval": null, "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "orderbook", "interval": null, "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "klines", "interval": "1m", "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "klines", "interval": "5m", "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "klines", "interval": "15m", "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "funding", "interval": null, "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "openinterest", "interval": null, "start": "2026-11-10"},
+    {"symbol": "ETHUSDT", "type": "longshortratio", "interval": null, "start": "2026-11-10"}
+  ]
+}
