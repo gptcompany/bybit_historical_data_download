@@ -15,9 +15,9 @@ def test_real_inventory_pins_the_dell_cold_contract():
     config = inventory(json.loads((ROOT / 'deploy/cold.json').read_bytes()))
     assert config['image'] == (
         'ghcr.io/gptcompany/bybit-downloader@sha256:'
-        '3d507dc5ca304d5ed77e89050969002b51486793763f8f7e4a2969a9b168288b'
+        '8f81449bb637f5d4d03e108a49b28331f9f6e27f73e3b0bbc8bfd09c5c7445a1'
     )
-    assert config['image_source_sha'] == '5819230d2208d747f9453de54c38638b4159bd38'
+    assert config['image_source_sha'] == '8bfd2c36cdfcf9f9d30a92536e46aa2de05a826a'
     assert (config['user'], config['uid'], config['gid']) == ('sam', 1000, 1000)
     assert config['dns'] == ['1.1.1.1', '9.9.9.9']
     assert config['cold_root'] == '/data/cold/12TB/bybit_data_downloader/data'
