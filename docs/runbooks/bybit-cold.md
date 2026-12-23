@@ -157,14 +157,14 @@ skipped e record riverificati. Il primo run del timer deve coprire ieri UTC.
 
 Il run del timer fissa solo la fine (ieri UTC) e passa `--from-last-complete`:
 per ogni serie (simbolo, tipo, intervallo) il figlio legge i manifest nel cold e
-prende il primo giorno mancante dopo il primo giorno completo; l'inizio comune è
-il minimo tra le serie. Conta come completo solo un manifest chiuso, conforme allo
+prende, dall'inizio dichiarato, il primo giorno né completo né assente; l'inizio
+comune è il minimo tra le serie. Conta come completo solo un manifest chiuso, conforme allo
 schema di esecuzione, nel percorso atteso e con il file presente; assenti, in
-quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte da
-ieri. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
+quarantena o non validi sono buchi. Senza alcun giorno completo la serie parte
+dall'inizio dichiarato. Nessuna finestra o lookback: un giorno mancato (timer fermo, host spento,
 flock occupato) viene recuperato al run successivo, i giorni già validati
 risultano skipped dopo la riverifica di SHA256 e record. Il journal riporta i
-giorni coperti in `days`. Un buco non dichiarato fa fallire ogni run.
+giorni coperti in `days`. Un buco non dichiarato fa fallire il run (salvo `pending`).
 
 ## Inizio delle serie
 
@@ -180,8 +180,15 @@ timer riparte da lì anche senza manifest. Il 10/11/2026 viene dalla decisione
 del capo del 23/12/2026: l'arretrato fino al 09/11 non si scarica. I file già
 presenti nel cold restano dove sono, ma non vengono più riverificati.
 
-Ogni 404 da un giorno dichiarato in poi fa fallire il run, compreso quello di
-ieri se il file non è ancora pubblicato.
+`absences` elenca i giorni chiusi che la fonte non pubblica: ogni voce richiede
+`symbol`, `type`, `interval`, `day` e la prova a monte (`reason`, `url`,
+`status_code`, `read_at` UTC di un giorno successivo). Nessun componente vi scrive.
+
+Un 404 dell'archivio per ieri UTC (HEAD o GET) è un file non ancora pubblicato:
+esito `success`, voce in `pending`, nulla scritto; dal giorno dopo fa fallire il
+run. Il riepilogo riporta, se non vuoti, `pending`, `absences_applied` e
+`before_start_skipped` (giorni-serie esclusi perché precedenti all'inizio; un
+intervallo tutto prima dell'inizio dà 0 file).
 
 ## Annullamento
 
