@@ -46,13 +46,13 @@ B5 lo verifica dopo review, merge e nuova release approvata.
 
 ## Provenienza della build
 
-Build-only B5: [run 43250026334](https://github.com/gptcompany/progressive-deploy/actions/runs/43250026334),
-[job 131292988675](https://github.com/gptcompany/progressive-deploy/actions/runs/43250026334/job/131292988675),
+Build: [run 51252283230](https://github.com/gptcompany/progressive-deploy/actions/runs/51252283230),
+[job 158314300834](https://github.com/gptcompany/progressive-deploy/actions/runs/51252283230/job/158314300834),
 conclusione success; workflow `build-bybit-downloader-image.yml`, evento `workflow_dispatch`.
-Sorgente immagine: `5819230d2208d747f9453de54c38638b4159bd38` (merge #24:
-database temporaneo degli ID fuori dal cold USB; include #22).
+Sorgente immagine: `8bfd2c36cdfcf9f9d30a92536e46aa2de05a826a` (merge #42:
+assenze note con prova; include #30, #31, #32 e #41).
 Immagine approvata, registrata anche nel manifest:
-`ghcr.io/gptcompany/bybit-downloader@sha256:3d507dc5ca304d5ed77e89050969002b51486793763f8f7e4a2969a9b168288b`.
+`ghcr.io/gptcompany/bybit-downloader@sha256:8f81449bb637f5d4d03e108a49b28331f9f6e27f73e3b0bbc8bfd09c5c7445a1`.
 Run e job verificati tramite API; i log confermano il checkout della sorgente e
 `containerimage.digest` della fase Build and push. Non usare un tag mobile o
 lo SHA del workflow progressive-deploy come sorgente.
