@@ -1,6 +1,6 @@
 {
-  "image": "ghcr.io/gptcompany/bybit-downloader@sha256:3d507dc5ca304d5ed77e89050969002b51486793763f8f7e4a2969a9b168288b",
-  "image_source_sha": "5819230d2208d747f9453de54c38638b4159bd38",
+  "image": "ghcr.io/gptcompany/bybit-downloader@sha256:8f81449bb637f5d4d03e108a49b28331f9f6e27f73e3b0bbc8bfd09c5c7445a1",
+  "image_source_sha": "8bfd2c36cdfcf9f9d30a92536e46aa2de05a826a",
   "dns": ["1.1.1.1", "9.9.9.9"],
   "user": "sam",
   "uid": 1000,
