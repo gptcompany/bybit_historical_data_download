@@ -29,6 +29,7 @@ class Series(Closed):
 
 class Declaration(Closed):
     series: List[Series] = Field(min_length=1)
+    absences: list = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent(self):
