@@ -363,13 +363,18 @@ def test_404_at_download_is_pending_for_yesterday_only(
         return send(self, request, **kwargs)
 
     monkeypatch.setattr(cls, "send", respond)
-    if day:
-        with pytest.raises(httpx.HTTPStatusError):
-            run(root, capsys, "--from-last-complete")
-        return
-    result = run(root, capsys, "--from-last-complete")
+    try:
+        result, status = run(root, capsys, "--from-last-complete"), None
+    except httpx.HTTPStatusError as error:
+        status = error.response.status_code
+        result = json.loads(capsys.readouterr().out.splitlines()[-1])
 
-    assert result["outcome"] == "success"
+    assert (result["outcome"], status) == (
+        ("failure", 404) if day else ("success", None)
+    )
+    if day:
+        assert result["error_day"] == str(ago(day))
+        return
     assert (result["downloaded"], result["files"]) == (3, 3)
     assert result.get("pending") == [applied("BTCUSDT", END)]
     assert not list(root.rglob(f"BTCUSDT{END}*"))

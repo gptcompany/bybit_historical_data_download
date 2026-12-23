@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 import zlib
 from contextlib import closing, contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal, DecimalException
 from itertools import islice
 from pathlib import Path
@@ -364,7 +364,6 @@ def download_file(client, job, target, *, orderbook_tail_max_ms=ORDERBOOK_TAIL_M
         try:
             if job["source"] == "archive":
                 with client.stream("GET", job["url"], headers={"Accept-Encoding": "identity"}) as response:
-                    if response.status_code == 404 and job["day"] == str(datetime.now(timezone.utc).date() - timedelta(days=1)): return None, 0
                     response.raise_for_status()
                     for chunk in response.iter_bytes(): stream.write(chunk)
             else: stream.write(json.dumps(api_rows(client, job)).encode())
@@ -422,10 +421,6 @@ def execute(jobs, root, client, *, retry=RetryPolicy(), planning_retries=0, plan
                         lambda: download_file(client, job, target, orderbook_tail_max_ms=orderbook_tail_max_ms),
                         job["path"], on_retry=lambda _: stats.update(retries=stats["retries"] + 1),
                         emission_state=stats)
-                    if count is None:  # Not published yet: no file, no manifest, so the day stays due.
-                        stats.setdefault("pending", []).append({k: job[k] for k in ("symbol", "type", "interval", "day")})
-                        stats["files"] -= 1
-                        continue
                     stats["discarded_orderbook_tail"] += discarded
                     stats["downloaded"] += 1
                 else: stats["skipped"] += 1
