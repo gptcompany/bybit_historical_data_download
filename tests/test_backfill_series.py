@@ -346,3 +346,32 @@ def test_runner_keeps_what_the_declaration_removed(tmp_path, monkeypatch):
     result = deploy.run_backfill(tmp_path, date(2026, 11, 9), date(2026, 11, 13))
 
     assert {name: result.get(name) for name in extra} == extra
+
+
+@pytest.mark.parametrize("day", [0, 1])
+def test_404_at_download_is_pending_for_yesterday_only(
+    tmp_path, capsys, monkeypatch, open_series, upstream, day
+):
+    write_declaration(open_series, {BTC: ago(1), ETH: ago(1)})
+    lost, root = backfill.job_for(ago(day), *BTC)["url"], tmp_path / "cold"
+    cls = type(httpx.Client())
+    send = cls.send
+
+    def respond(self, request, **kwargs):
+        if (request.method, str(request.url)) == ("GET", lost):
+            return httpx.Response(404, request=request)
+        return send(self, request, **kwargs)
+
+    monkeypatch.setattr(cls, "send", respond)
+    if day:
+        with pytest.raises(httpx.HTTPStatusError):
+            run(root, capsys, "--from-last-complete")
+        return
+    result = run(root, capsys, "--from-last-complete")
+
+    assert result["outcome"] == "success"
+    assert (result["downloaded"], result["files"]) == (3, 3)
+    assert result.get("pending") == [applied("BTCUSDT", END)]
+    assert not list(root.rglob(f"BTCUSDT{END}*"))
+    assert list(root.rglob(f"ETHUSDT{END}*.manifest.json"))
+    deploy.RunSummary.model_validate_json(json.dumps(result))
